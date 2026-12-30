@@ -48,7 +48,7 @@ if ($is_logged_in && !empty($_SESSION['user_id'])) {
     let loggedInUserName = <?php echo $is_logged_in && !empty($_SESSION['user_name']) ? json_encode($_SESSION['user_name']) : 'null'; ?>;
     const loggedInUserEmail = <?php echo $is_logged_in && !empty($user_email) ? json_encode($user_email) : 'null'; ?>;
     const isAdmin = <?php echo (isset($_SESSION['auth0_sub']) && $_SESSION['auth0_sub'] === 'google-oauth2|115671403431087083309') ? 'true' : 'false'; ?>;
-	let loggedInDoNotShowUsername = <?php echo (int)$do_not_show_username; ?>;
+    let loggedInDoNotShowUsername = <?php echo (int)$do_not_show_username; ?>;
     let userDefaults = <?php echo ($is_logged_in && $user_defaults) ? json_encode($user_defaults) : 'null'; ?>;
     let lastSearch = <?php echo ($is_logged_in && $last_search) ? json_encode($last_search) : 'null'; ?>;
     let useLastSearch = <?php echo $is_logged_in && $use_last_search ? 'true' : 'false'; ?>;
@@ -452,7 +452,7 @@ html, body {
         }
 
 	/*Ingredient Number*/
-        .ingredient-table th:nth-child(1), .ingredient-table td:nth-child(1) { width: 15px; text-align: left; }
+        .ingredient-table th:nth-child(1), .ingredient-table td:nth-child(1) { width: 20px; text-align: left; }
 
 	/*Ingredient Name*/
         .ingredient-table th:nth-child(2), .ingredient-table td:nth-child(2) { 
@@ -626,6 +626,13 @@ html, body {
     margin: 0 !important;
     max-width: min(500px, 92vw) !important;
     width: auto !important;
+}
+@media (max-width: 767px) {
+    #ratingConfirmModal .modal-dialog {
+        top: auto;
+        bottom: auto;
+    }
+
 }
 
 /* === Modal styling – works in both light and dark mode === */
@@ -894,6 +901,8 @@ html, body {
 					<option value="Vol Desc">Vol Desc</option>
 					<option value="Cost Asc">Cost Asc</option>
 					<option value="Cost Desc">Cost Desc</option>
+                    <option value="Price Asc">Price Asc</option>
+                    <option value="Price Desc">Price Desc</option>
 					<option value="Alpha Asc">Alpha Asc</option>
 					<option value="Alpha Desc">Alpha Desc</option>
 				</select>
