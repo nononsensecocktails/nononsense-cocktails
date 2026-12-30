@@ -840,6 +840,7 @@ html, body {
                                 <option value="last_date">Last Date</option>
                                 <option value="mixer">Mixer</option>
                                 <option value="num_ingredients">Number of Ingredients</option>
+                                <option value="number_of_ratings">Number of Ratings</option>
                                 <option value="servings">Servings</option>
                                 <option value="shaken_stirred">Shaken/Stirred</option>
                                 <option value="source">Source</option>
