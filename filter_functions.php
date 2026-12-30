@@ -22,6 +22,7 @@ function getFilters() {
         'mixer' => ['table' => 'r', 'column' => 'Mixer', 'type' => 'string'],
         'name' => ['table' => 'r', 'column' => 'Name', 'type' => 'string'],
         'num_ingredients' => ['table' => 'r', 'column' => 'Num_Ingredients', 'type' => 'numeric'],
+        'number_of_ratings' => ['table' => 'ur', 'column' => null, 'type' => 'numeric'],
         'volume' => ['table' => 'r', 'column' => 'TotalVolume', 'type' => 'numeric'],
         'abv' => ['table' => 'r', 'column' => 'TotalABV', 'type' => 'numeric'],
         'cost' => ['table' => 'r', 'column' => 'TotalCost', 'type' => 'numeric'],
@@ -35,7 +36,7 @@ function getFilters() {
 function has_ur_filters($filters_data) {
     foreach ($filters_data as $filter) {
         $term = $filter['term'] ?? '';
-        if ($term === 'stars_out_of_3' || $term === 'last_date') {
+        if ($term === 'stars_out_of_3' || $term === 'last_date' || $term === 'number_of_ratings') {
             return true;
         }
     }
@@ -343,6 +344,47 @@ function resolveMostRecentDate($conn, $user, $other_filters) {
     return $date ? date('Y-m-d', strtotime($date)) : null;
 }
 
+function buildNumberOfRatingsCondition($filters_data, $index, $resolved_by_index, &$params, $user, $operator, $value) {
+    $param_name = ':nor_val_' . $index;
+    $params[$param_name] = (float)$value;
+
+    $conds = ["ur_count.recipe_id = r.ID"];
+
+    if ($user !== 'All') {
+        $up = ':nor_user_' . $index;
+        $params[$up] = $user;
+        $conds[] = "ur_count.username = $up";
+    } else {
+        $conds[] = "EXISTS (SELECT 1 FROM users u WHERE u.id = ur_count.user_id AND COALESCE(u.do_not_show_username, 0) = 0)";
+    }
+
+    // Apply every stars / last_date filter that appears above this row
+    for ($j = 0; $j < $index; $j++) {
+        $prior = $filters_data[$j];
+        $pterm = $prior['term'] ?? '';
+        $pop   = $prior['operator'] ?? '=';
+        $pval  = $prior['value'] ?? '';
+
+        if ($pterm === 'stars_out_of_3') {
+            $sp = ':nor_stars_' . $index . '_' . $j;
+            $params[$sp] = $pval;
+            $conds[] = "ur_count.stars_out_of_3 $pop $sp";
+        } elseif ($pterm === 'last_date') {
+            $date_val = ($pval === 'Most Recent') ? ($resolved_by_index[$j] ?? null) : $pval;
+            if ($date_val) {
+                $dp = ':nor_date_' . $index . '_' . $j;
+                $params[$dp] = $date_val;
+                $conds[] = "ur_count.last_date $pop $dp";
+            } else {
+                $conds[] = "1=0";
+            }
+        }
+    }
+
+    $sub = "(SELECT COUNT(*) FROM user_ratings ur_count WHERE " . implode(' AND ', $conds) . ")";
+    return "$sub $operator $param_name";
+}
+
 /* -------------------------------------------------------------------------
    Updated buildWhereClause – now builds sequentially with logic
    ------------------------------------------------------------------------- */
@@ -383,7 +425,9 @@ function buildWhereClause($filters_data, $filters, &$params, $user = '', $conn =
         $logic = isset($filter['logic']) ? strtoupper($filter['logic']) : null;
         if (!$term || $value === '') continue;
 
-        if ($term === 'last_date' && $value === 'Most Recent') {
+        if ($term === 'number_of_ratings') {
+            $condition = buildNumberOfRatingsCondition($filters_data, $i, $resolved_by_index, $params, $user, $operator, $value);
+        } elseif ($term === 'last_date' && $value === 'Most Recent') {
             $resolved_most_recent = $resolved_by_index[$i] ?? null;
             if (!$resolved_most_recent) {
                 $condition = '0=1';
