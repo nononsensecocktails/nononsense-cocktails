@@ -945,7 +945,7 @@ function sanitizeSearchPayload($payload, $include_recipe) {
     $allowed_terms = allowedDefaultTerms();
     $allowed_ops = ['=', '<>', '>=', '<'];
     $allowed_units = ['oz', 'ml', 'l', 'p', 'g'];
-    $allowed_orders = ['Recipe', 'Vol Asc', 'Vol Desc', 'Cost Asc', 'Cost Desc', 'Alpha Asc', 'Alpha Desc'];
+    $allowed_orders = ['Recipe', 'Vol Asc', 'Vol Desc', 'Cost Asc', 'Cost Desc', 'Price Asc', 'Price Desc', 'Alpha Asc', 'Alpha Desc'];
 
     $filters = [];
     $raw_filters = $payload['filters'] ?? [];
