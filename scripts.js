@@ -1403,6 +1403,46 @@ setTimeout(() => {
     updateNames();
 }
 
+$(document).on('click', '.ratings-history-link', function(e) {
+    e.preventDefault();
+    var name = $(this).data('name');
+    var source = $(this).data('source');
+    var user = $('#user-select').val() || 'All';
+
+    $.ajax({
+        url: 'filter.php',
+        method: 'GET',
+        data: { action: 'getRatingHistory', name: name, source: source, user: user },
+        dataType: 'json',
+        success: function(rows) {
+            $('#ratingsHistoryTitle').text('Ratings History for: ' + name + ' - ' + source);
+
+            var html = '<div class="d-flex fw-bold border-bottom pb-1 mb-1"><div style="width:100px">Date</div><div style="width:70px">Rating</div>';
+            if (user === 'All') html += '<div>User</div>';
+            html += '</div>';
+
+            if (!rows || !rows.length) {
+                html += '<div class="text-muted">No ratings.</div>';
+            } else {
+                rows.forEach(function(r) {
+                    html += '<div class="d-flex py-1 border-bottom">';
+                    html += '<div style="width:100px">' + (r.last_date || '') + '</div>';
+                    html += '<div style="width:70px">' + (r.stars_out_of_3 || '') + '</div>';
+                    if (user === 'All') html += '<div>' + (r.username || '') + '</div>';
+                    html += '</div>';
+                });
+            }
+            $('#ratingsHistoryBody').html(html);
+
+            var modal = new bootstrap.Modal(document.getElementById('ratingsHistoryModal'));
+            modal.show();
+        },
+        error: function() {
+            alert('Could not load ratings history.');
+        }
+    });
+});
+
     $(document).on('click', '#save-rating', function() {
         var name = $('#name-select').val();
         var source = $('#source-select').val();
@@ -1893,10 +1933,17 @@ function makeFilterLink(text, term) {
         .map(val => val.trim())
         .filter(val => val.length > 0)
         .map(val => {
+            let linkValue = val;
+            if (term === 'stars_out_of_3') {
+                const num = parseFloat(val);
+                if (!isNaN(num) && isFinite(num)) {
+                    linkValue = String(Math.round(num));   // 4.00 → "4", 2.50 → "3", 2.4 → "2", 2.6 → "3"
+                }
+            }
             const params = new URLSearchParams();
             params.set('term0', term);
             params.set('operator0', '=');
-            params.set('value0', val);
+            params.set('value0', linkValue);
             var currentUser = $('#user-select').val();
             if (currentUser) {
                 params.set('user', currentUser);
@@ -2043,23 +2090,27 @@ function updateRecipeDetails() {
                             </div>
 
                             <div class="excel-row">
-                                <div class="excel-cell label-cell">Stars Out of 3</div>
-                                <div class="excel-cell content-cell" id="stars-display">${data.stars_out_of_3 ? makeFilterLink(formatStarsValue(data.stars_out_of_3), 'stars_out_of_3') : 'Not rated'}</div>
-                                <div class="excel-cell label-cell rate-control">Rate this Drink:</div>
-                                <div class="excel-cell rate-control">
-                                    <select id="stars-select">
-                                        <option value="">Select Stars</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
-                                        <option value="5">5</option>
-                                        <option value="Next">Next</option>
-                                        <option value="Revisit">Revisit</option>
-                                        <option value="TBD">TBD</option>
-                                    </select>
-                                </div>
-                            </div>
+                              <div class="excel-cell label-cell">
+                                  ${(data.stars_out_of_3 && data.stars_out_of_3 !== 'TBD')
+                                      ? `<a href="#" class="ratings-history-link" data-name="${String(data.Name || '').replace(/"/g, '&quot;')}" data-source="${String(data.Source || '').replace(/"/g, '&quot;')}">Stars Out of 3</a>`
+                                      : 'Stars Out of 3'}
+                              </div>
+                              <div class="excel-cell content-cell" id="stars-display">${data.stars_out_of_3 ? makeFilterLink(formatStarsValue(data.stars_out_of_3), 'stars_out_of_3') : 'Not rated'}</div>
+                              <div class="excel-cell label-cell rate-control">Rate this Drink:</div>
+                              <div class="excel-cell rate-control">
+                                  <select id="stars-select">
+                                      <option value="">Select Stars</option>
+                                      <option value="1">1</option>
+                                      <option value="2">2</option>
+                                      <option value="3">3</option>
+                                      <option value="4">4</option>
+                                      <option value="5">5</option>
+                                      <option value="Next">Next</option>
+                                      <option value="Revisit">Revisit</option>
+                                      <option value="TBD">TBD</option>
+                                  </select>
+                              </div>
+                          </div>
 
                             <div class="excel-row">
                                 <div class="excel-cell label-cell">Last Date</div>
