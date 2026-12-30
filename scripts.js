@@ -5,7 +5,7 @@
         'glass', 'ice', 'ingredients', 'num_ingredients', 'last_date', 'mixer', 'servings',
         'shaken_stirred', 'source', 'stars_out_of_3', 'variations'
     ];
-    const numericOrDateFields = ['last_date', 'num_ingredients', 'servings', 'volume', 'abv', 'cost'];
+    const numericOrDateFields = ['last_date', 'num_ingredients', 'servings', 'volume', 'abv', 'cost', 'number_of_ratings'];
     // NEW: Fields that can use AND logic
     const allowAndFields = ['ingredients', 'characteristics', 'garnish', 'instructions'];
     let unitConversions = {};
@@ -808,6 +808,7 @@ function resetFilters() {
                     <option value="last_date">Last Date</option>
                     <option value="mixer">Mixer</option>
                     <option value="num_ingredients">Number of Ingredients</option>
+                    <option value="number_of_ratings">Number of Ratings</option>
                     <option value="volume">Volume</option>
                     <option value="abv">ABV</option>
                     <option value="cost">Cost</option>
@@ -1735,7 +1736,7 @@ $('#user-select').on('change', function() {
     var hasUserDependentFilters = false;
     $('.search-boxes .excel-row').each(function() {
         var term = $(this).find('.term-select').val();
-        if (term === 'stars_out_of_3' || term === 'last_date') {
+        if (term === 'stars_out_of_3' || term === 'last_date' || term === 'number_of_ratings') {
             hasUserDependentFilters = true;
             return false; // Break loop
         }
