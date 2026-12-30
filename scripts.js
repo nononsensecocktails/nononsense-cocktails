@@ -867,6 +867,8 @@ function resetFilters() {
                     <option value="Vol Desc">Vol Desc</option>
                     <option value="Cost Asc">Cost Asc</option>
                     <option value="Cost Desc">Cost Desc</option>
+                    <option value="Price Asc">Price Asc</option>
+                    <option value="Price Desc">Price Desc</option>
                     <option value="Alpha Asc">Alpha Asc</option>
                     <option value="Alpha Desc">Alpha Desc</option>
                 </select>
@@ -1443,6 +1445,19 @@ setTimeout(() => {
     
         // Show the modal
         var modal = new bootstrap.Modal(document.getElementById('ratingConfirmModal'));
+        // Position near the Save Rating button (mobile only)
+        if (window.innerWidth < 768) {
+            var btn = document.getElementById('save-rating');
+            var rect = btn.getBoundingClientRect();
+            var dialog = document.querySelector('#ratingConfirmModal .modal-dialog');
+            var gap = 8;
+            // Force a layout measurement if the dialog isn’t visible yet
+            var dialogHeight = dialog.offsetHeight || 220;
+            var top = rect.top - dialogHeight - gap;
+            if (top < 8) top = 8;
+            dialog.style.setProperty('top', top + 'px', 'important');
+            dialog.style.setProperty('bottom', 'auto', 'important');
+        }
         modal.show();
     });
 
@@ -2040,6 +2055,7 @@ function updateRecipeDetails() {
                                         <option value="5">5</option>
                                         <option value="Next">Next</option>
                                         <option value="Revisit">Revisit</option>
+                                        <option value="TBD">TBD</option>
                                     </select>
                                 </div>
                             </div>
@@ -2154,6 +2170,7 @@ function renderIngredientsTable(data) {
                 numericVolume: (ing.volume_oz || 0) * scaleFactor,   // scaled oz
                 originalCost: costNum,
                 numericCost: costNum * scaleFactor,                  // scaled cost
+                pricePerOz: (ing.volume_oz > 0 && costNum > 0) ? (costNum / ing.volume_oz) : 0,
                 abv: ing.abv || '',
                 abvPercent: ing.abv_percent || '',
                 costPercent: ing.cost_percent || '',
@@ -2173,6 +2190,7 @@ function renderIngredientsTable(data) {
                 numericVolume: parsed.numeric * scaleFactor,
                 originalCost: 0,
                 numericCost: 0,
+                pricePerOz: 0,
                 abv: '',
                 abvPercent: '',
                 costPercent: '',
@@ -2206,6 +2224,14 @@ function renderIngredientsTable(data) {
         ingredients.sort(function(a, b) {
             return b.numericCost - a.numericCost || a.name.localeCompare(b.name);
         });
+    } else if (ingredientsOrder === 'Price Asc') {
+    ingredients.sort(function(a, b) {
+        return a.pricePerOz - b.pricePerOz || a.name.localeCompare(b.name);
+        });
+    } else if (ingredientsOrder === 'Price Desc') {
+    ingredients.sort(function(a, b) {
+        return b.pricePerOz - a.pricePerOz || a.name.localeCompare(b.name);
+        });    
     }
 
     // Update the Volume column header
