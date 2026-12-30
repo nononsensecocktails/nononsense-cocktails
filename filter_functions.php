@@ -893,6 +893,39 @@ function getRecipeDetails($conn, $name, $source, $user) {
 
 }
 
+function getRatingHistory($conn, $name, $source, $user) {
+    if (!$name || !$source) return [];
+    $stmt = $conn->prepare("SELECT ID FROM recipes WHERE Name = :name AND Source = :source");
+    $stmt->execute([':name' => $name, ':source' => $source]);
+    $recipe = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$recipe) return [];
+    $recipe_id = $recipe['ID'];
+
+    if ($user !== 'All') {
+        $sql = "SELECT last_date, stars_out_of_3
+                FROM user_ratings
+                WHERE recipe_id = :recipe_id
+                  AND username = :username
+                  AND stars_out_of_3 IS NOT NULL
+                  AND stars_out_of_3 <> 'TBD'
+                ORDER BY last_date ASC";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute([':recipe_id' => $recipe_id, ':username' => $user]);
+    } else {
+        $sql = "SELECT ur.last_date, ur.stars_out_of_3, ur.username
+                FROM user_ratings ur
+                INNER JOIN users u ON u.id = ur.user_id
+                    AND COALESCE(u.do_not_show_username, 0) = 0
+                WHERE ur.recipe_id = :recipe_id
+                  AND ur.stars_out_of_3 IS NOT NULL
+                  AND ur.stars_out_of_3 <> 'TBD'
+                ORDER BY ur.last_date ASC, ur.username ASC";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute([':recipe_id' => $recipe_id]);
+    }
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function saveRating($conn, $name, $source, $stars, $last_date, $user_id, $username) {
     if (!$name || !$source || !$stars || !$last_date || !$user_id || !$username) {
         return ['success' => false, 'error' => 'Missing parameters'];
