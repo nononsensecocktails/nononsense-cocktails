@@ -54,6 +54,12 @@ try {
             $user = $_GET['user'] ?? 'All';
             $result = getRecipeDetails($conn, $name, $source, $user);
             break;
+        case 'getRatingHistory':
+            $name = $_GET['name'] ?? '';
+            $source = $_GET['source'] ?? '';
+            $user = $_GET['user'] ?? 'All';
+            $result = getRatingHistory($conn, $name, $source, $user);
+            break;            
         case 'getUnitConversions':
             $result = getUnitConversions($conn);
             break;
